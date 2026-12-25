@@ -7,7 +7,9 @@ import {
   type Note,
   type Cluster,
   loadNotes,
-  saveNotes,
+  addNote,
+  deleteNote,
+  updateNoteTitle,
   loadClusters,
   saveClusters,
   simpleEmbedding,
@@ -122,23 +124,17 @@ export default function Home() {
         (await generateEmbedding(content, settings)) || simpleEmbedding(content);
       newNote.embedding = embedding;
 
-      const updatedNotes = [newNote, ...notes];
-      setNotes(updatedNotes);
-      saveNotes(updatedNotes);
+      setNotes(addNote(newNote));
 
       // Generate title
       try {
         const title = await generateTitle(content, settings);
-        const notesWithTitle = updatedNotes.map((n) =>
-          n.id === newNote.id ? { ...n, title } : n
-        );
-        setNotes(notesWithTitle);
-        saveNotes(notesWithTitle);
+        setNotes(updateNoteTitle(newNote.id, title));
       } catch (error) {
         console.error("Failed to generate title:", error);
       }
     },
-    [notes, settings]
+    [settings]
   );
 
   const handleSubmit = useCallback(async () => {
@@ -161,11 +157,9 @@ export default function Home() {
 
   const handleDelete = useCallback(
     (id: string) => {
-      const updatedNotes = notes.filter((n) => n.id !== id);
-      setNotes(updatedNotes);
-      saveNotes(updatedNotes);
+      setNotes(deleteNote(id));
     },
-    [notes]
+    []
   );
 
   // Voice recording - offline mode with audio saving

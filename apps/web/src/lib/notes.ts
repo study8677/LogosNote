@@ -38,6 +38,30 @@ export function saveNotes(notes: Note[]): void {
     localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
 }
 
+// Apply a change to the latest saved collection, not a snapshot captured before
+// an asynchronous operation. Return the same collection that was persisted.
+function updateNotes(update: (current: Note[]) => Note[]): Note[] {
+    const current = loadNotes();
+    const next = update(current);
+    if (next !== current) saveNotes(next);
+    return next;
+}
+
+export function addNote(note: Note): Note[] {
+    return updateNotes((current) => [note, ...current]);
+}
+
+export function deleteNote(id: string): Note[] {
+    return updateNotes((current) => current.filter((note) => note.id !== id));
+}
+
+export function updateNoteTitle(id: string, title: string): Note[] {
+    return updateNotes((current) => {
+        if (!current.some((note) => note.id === id)) return current;
+        return current.map((note) => note.id === id ? { ...note, title } : note);
+    });
+}
+
 // Load/Save clusters
 export function loadClusters(): Cluster[] {
     if (typeof window === "undefined") return [];
