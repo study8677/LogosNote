@@ -112,6 +112,23 @@ export function cosineSimilarity(a: number[], b: number[]): number {
     return dot / (Math.sqrt(normA) * Math.sqrt(normB) || 1);
 }
 
+export function notesForQuestion(notes: Note[], question: string): Note[] {
+    const query = simpleEmbedding(question);
+    // Keep all scores in one space, even when only one stored vector is incompatible.
+    const useStored = notes.every(({ embedding }) =>
+        embedding?.length === query.length && isValidEmbedding(embedding)
+    );
+
+    return notes
+        .map((note) => ({
+            note,
+            similarity: cosineSimilarity(query, useStored ? note.embedding! : simpleEmbedding(note.content)),
+        }))
+        .sort((a, b) => b.similarity - a.similarity)
+        .slice(0, 5)
+        .map(({ note }) => note);
+}
+
 // K-means clustering - works with 2+ notes
 export function clusterNotes(notes: Note[], k: number = 3): Cluster[] {
     // Need at least 2 notes to cluster
