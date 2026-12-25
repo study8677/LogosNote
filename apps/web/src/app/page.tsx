@@ -17,6 +17,7 @@ import {
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
 import { saveTextDraft } from "@/lib/draft";
+import { answerQuestion, visibleAnswer, type QuestionAnswer } from "@/lib/ask-answer";
 import SettingsModal from "@/components/SettingsModal";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
@@ -60,7 +61,8 @@ export default function Home() {
   const [viewMode, setViewMode] = useState<ViewMode>("timeline");
   const [isRecording, setIsRecording] = useState(false);
   const [askQuestion, setAskQuestion] = useState("");
-  const [askAnswer, setAskAnswer] = useState("");
+  const [askResult, setAskResult] = useState<QuestionAnswer | null>(null);
+  const askAnswer = visibleAnswer(askResult, askQuestion);
   const [isAsking, setIsAsking] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchResults = useMemo(
@@ -240,7 +242,7 @@ export default function Home() {
     if (!askQuestion.trim() || !settings || isAsking) return;
 
     setIsAsking(true);
-    setAskAnswer("");
+    setAskResult(null);
 
     // Find relevant notes using embedding similarity
     const questionEmbedding = simpleEmbedding(askQuestion);
@@ -254,8 +256,10 @@ export default function Home() {
       .slice(0, 5)
       .map((item) => item.note);
 
-    const answer = await askMyBrain(askQuestion, relevantNotes, settings);
-    setAskAnswer(answer);
+    const result = await answerQuestion(askQuestion, (question) =>
+      askMyBrain(question, relevantNotes, settings),
+    );
+    setAskResult(result);
     setIsAsking(false);
   }, [askQuestion, settings, notes, isAsking]);
 
