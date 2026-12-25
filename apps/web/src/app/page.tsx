@@ -577,7 +577,7 @@ function NoteCard({
         </div>
         <button
           onClick={() => onDelete(note.id)}
-          className="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-600"
+          className="opacity-0 group-hover:opacity-100 focus:opacity-100 focus-visible:opacity-100 focus:opacity-100 focus-visible:opacity-100 transition-opacity text-red-500 hover:text-red-600"
         >
           {t.delete}
         </button>
