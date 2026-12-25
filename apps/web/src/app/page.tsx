@@ -16,7 +16,7 @@ import {
 } from "@/lib/notes";
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
-import { saveTextDraft } from "@/lib/draft";
+import { submitTextDraft } from "@/lib/draft";
 import SettingsModal from "@/components/SettingsModal";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
@@ -54,6 +54,7 @@ export default function Home() {
   const clusters = useMemo(() => groupsForNotes(notes), [notes]);
   const [inputValue, setInputValue] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [aiStatus, setAiStatus] = useState<"checking" | "online" | "offline">("checking");
   const [settings, setSettings] = useState<Settings | null>(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -139,13 +140,19 @@ export default function Home() {
   const handleSubmit = useCallback(async () => {
     if (!inputValue.trim() || isProcessing) return;
     setIsProcessing(true);
-    await saveTextDraft(
-      inputValue,
-      () => draftRevision.current,
-      (draft) => createNote(draft, "text"),
-      () => setInputValue(""),
-    );
-    setIsProcessing(false);
+    setSaveFailed(false);
+    try {
+      const result = await submitTextDraft(
+        inputValue,
+        () => draftRevision.current,
+        (draft) => createNote(draft, "text"),
+        () => setInputValue(""),
+      );
+      setSaveFailed(!result.ok);
+      if (!result.ok) console.error("Failed to save note:", result.error);
+    } finally {
+      setIsProcessing(false);
+    }
   }, [inputValue, isProcessing, createNote]);
 
   const handleKeyDown = useCallback(
@@ -334,6 +341,13 @@ export default function Home() {
                 className="w-full resize-none bg-transparent text-base outline-none placeholder:text-secondary/50"
                 rows={1}
               />
+              {saveFailed && (
+                <p role="alert" className="mt-2 text-sm text-red-500">
+                  {settings.locale === "zh"
+                    ? "保存失败，草稿已保留，请重试。"
+                    : "Could not save your note. Your draft is kept, please try again."}
+                </p>
+              )}
               <div className="mt-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   {/* Voice Button */}
