@@ -78,7 +78,6 @@ export default function Home() {
     const s = loadSettings();
     setSettings(s);
     setNotes(loadNotes());
-    checkAIStatus(s).then((ok) => setAiStatus(ok ? "online" : "offline"));
   }, []);
 
   // Skip the initial empty render until settings and notes have loaded together.
@@ -88,9 +87,14 @@ export default function Home() {
   }, [loaded, clusters]);
 
   useEffect(() => {
-    if (settings) {
-      checkAIStatus(settings).then((ok) => setAiStatus(ok ? "online" : "offline"));
-    }
+    if (!settings) return;
+    let cancelled = false;
+    checkAIStatus(settings).then((ok) => {
+      if (!cancelled) setAiStatus(ok ? "online" : "offline");
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [settings]);
 
   useEffect(() => {
