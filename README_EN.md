@@ -37,7 +37,7 @@
 
 ### 📝 Multi-Modal Input
 - **Text** — Minimal input, `⌘+Enter` to save
-- **Voice** — 🎤 One-click voice-to-text
+- **Voice**: 🎤 Record a voice memo in one click. The audio is saved with a timestamp and can be played back in the note. Automatic transcription is not part of this flow yet.
 - **Image** — 🖼️ AI auto-describes images
 
 ### 🤖 AI-Powered
