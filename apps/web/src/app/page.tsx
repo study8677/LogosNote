@@ -17,6 +17,7 @@ import {
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
 import { saveTextDraft } from "@/lib/draft";
+import { readImageDataUrl } from "@/lib/image-upload";
 import SettingsModal from "@/components/SettingsModal";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
@@ -220,17 +221,27 @@ export default function Home() {
       const file = e.target.files?.[0];
       if (!file || !settings) return;
 
+      e.target.value = "";
       setIsProcessing(true);
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const base64 = (reader.result as string).split(",")[1];
-        const imageUrl = reader.result as string;
+      try {
+        const { imageUrl, base64 } = await readImageDataUrl(file);
         const description = await describeImage(base64, settings);
         await createNote(description, "image", imageUrl);
+      } catch (err) {
+        console.error("Failed to read image:", err);
+        const aborted = err instanceof Error && err.name === "AbortError";
+        alert(
+          settings.locale === "zh"
+            ? aborted
+              ? "图片读取已取消"
+              : "图片读取失败，请重试"
+            : aborted
+              ? "Image reading was cancelled."
+              : "Failed to read image. Please try again."
+        );
+      } finally {
         setIsProcessing(false);
-      };
-      reader.readAsDataURL(file);
-      e.target.value = "";
+      }
     },
     [settings, createNote]
   );
