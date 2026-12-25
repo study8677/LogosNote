@@ -12,7 +12,7 @@ import {
   saveClusters,
   simpleEmbedding,
   groupsForNotes,
-  cosineSimilarity,
+  notesForQuestion,
 } from "@/lib/notes";
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
@@ -242,18 +242,7 @@ export default function Home() {
     setIsAsking(true);
     setAskAnswer("");
 
-    // Find relevant notes using embedding similarity
-    const questionEmbedding = simpleEmbedding(askQuestion);
-    const relevantNotes = notes
-      .filter((n) => n.embedding)
-      .map((n) => ({
-        note: n,
-        similarity: cosineSimilarity(questionEmbedding, n.embedding!),
-      }))
-      .sort((a, b) => b.similarity - a.similarity)
-      .slice(0, 5)
-      .map((item) => item.note);
-
+    const relevantNotes = notesForQuestion(notes, askQuestion);
     const answer = await askMyBrain(askQuestion, relevantNotes, settings);
     setAskAnswer(answer);
     setIsAsking(false);
