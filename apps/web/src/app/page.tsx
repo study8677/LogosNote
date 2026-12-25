@@ -18,6 +18,7 @@ import {
 } from "@/lib/notes";
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
+import { saveTextDraft } from "@/lib/draft";
 import SettingsModal from "@/components/SettingsModal";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
@@ -68,6 +69,7 @@ export default function Home() {
     () => searchCurrentNotes(searchQuery, notes),
     [searchQuery, notes],
   );
+  const draftRevision = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -143,8 +145,12 @@ export default function Home() {
   const handleSubmit = useCallback(async () => {
     if (!inputValue.trim() || isProcessing) return;
     setIsProcessing(true);
-    await createNote(inputValue, "text");
-    setInputValue("");
+    await saveTextDraft(
+      inputValue,
+      () => draftRevision.current,
+      (draft) => createNote(draft, "text"),
+      () => setInputValue(""),
+    );
     setIsProcessing(false);
   }, [inputValue, isProcessing, createNote]);
 
@@ -325,7 +331,10 @@ export default function Home() {
               <textarea
                 ref={textareaRef}
                 value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
+                onChange={(e) => {
+                  draftRevision.current++;
+                  setInputValue(e.target.value);
+                }}
                 onKeyDown={handleKeyDown}
                 placeholder={`${t.placeholder} (${t.saveShortcut})`}
                 className="w-full resize-none bg-transparent text-base outline-none placeholder:text-secondary/50"
