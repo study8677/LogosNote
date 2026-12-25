@@ -1,35 +1,127 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { readFile } from 'node:fs/promises';
-import ts from 'typescript';
+import assert from "node:assert/strict";
+import test from "node:test";
+import { submitTextDraft } from "../src/lib/draft.ts";
 
-const source = await readFile(new URL('../src/lib/text-note-submit.ts', import.meta.url), 'utf8');
-const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
-const { submitTextNote } = await import(
-  `data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`
-);
+function deferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+  return { promise, resolve, reject };
+}
 
-test('failed save keeps the draft and a retry succeeds without duplicating the note', async () => {
+// Simulate the editor in page.tsx: typing bumps the revision, and the
+// submit helper may only clear the editor through the clear callback.
+function startEditor(initial) {
+  let editor = initial;
+  let revision = 0;
+  return {
+    edit(value) {
+      revision++;
+      editor = value;
+    },
+    current: () => editor,
+    getRevision: () => revision,
+    clear: () => {
+      editor = "";
+    },
+  };
+}
+
+test("a deferred rejection keeps a newer edit, and retrying saves that edit", async () => {
+  const state = startEditor("Draft A");
+  const attempts = [];
   const saved = [];
-  let attempts = 0;
+  const pending = deferred();
+  let failFirst = true;
   const createNote = async (content) => {
-    attempts++;
-    if (attempts === 1) throw new Error('storage write failed');
+    attempts.push(content);
+    if (failFirst) {
+      failFirst = false;
+      await pending.promise;
+    }
     saved.push(content);
   };
 
-  const failed = await submitTextNote('my draft', createNote);
+  const completion = submitTextDraft(
+    state.current(),
+    state.getRevision,
+    createNote,
+    state.clear,
+  );
+  state.edit("Draft B");
+  pending.reject(new Error("storage write failed"));
+
+  const failed = await completion;
   assert.equal(failed.ok, false);
-  assert.equal(failed.draft, 'my draft');
+  assert.match(String(failed.error), /storage write failed/);
+  assert.equal(state.current(), "Draft B");
   assert.deepEqual(saved, []);
 
-  const retried = await submitTextNote(failed.draft, createNote);
-  assert.deepEqual(retried, { ok: true, draft: '' });
-  assert.deepEqual(saved, ['my draft']);
-  assert.equal(attempts, 2);
+  const retried = await submitTextDraft(
+    state.current(),
+    state.getRevision,
+    createNote,
+    state.clear,
+  );
+  assert.deepEqual(retried, { ok: true });
+  assert.deepEqual(attempts, ["Draft A", "Draft B"]);
+  assert.deepEqual(saved, ["Draft B"]);
+  assert.equal(state.current(), "");
 });
 
-test('successful save clears the draft', async () => {
-  const result = await submitTextNote('hello', async () => {});
-  assert.deepEqual(result, { ok: true, draft: '' });
+test("an unchanged draft survives a failed save and its retry saves exactly once", async () => {
+  const state = startEditor("my draft");
+  const attempts = [];
+  const saved = [];
+  const createNote = async (content) => {
+    attempts.push(content);
+    if (attempts.length === 1) throw new Error("storage write failed");
+    saved.push(content);
+  };
+
+  const failed = await submitTextDraft(
+    state.current(),
+    state.getRevision,
+    createNote,
+    state.clear,
+  );
+  assert.equal(failed.ok, false);
+  assert.equal(state.current(), "my draft");
+  assert.deepEqual(saved, []);
+
+  const retried = await submitTextDraft(
+    state.current(),
+    state.getRevision,
+    createNote,
+    state.clear,
+  );
+  assert.deepEqual(retried, { ok: true });
+  assert.deepEqual(saved, ["my draft"]);
+  assert.equal(attempts.length, 2);
+  assert.equal(state.current(), "");
+});
+
+test("a successful save does not clear a newer edit typed while saving", async () => {
+  const state = startEditor("Draft A");
+  const saved = [];
+  const pending = deferred();
+  const completion = submitTextDraft(
+    state.current(),
+    state.getRevision,
+    async (content) => {
+      await pending.promise;
+      saved.push(content);
+    },
+    state.clear,
+  );
+
+  state.edit("Draft B");
+  pending.resolve();
+
+  assert.deepEqual(await completion, { ok: true });
+  assert.deepEqual(saved, ["Draft A"]);
+  assert.equal(state.current(), "Draft B");
 });

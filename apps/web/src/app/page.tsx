@@ -5,20 +5,18 @@ import { loadSettings, saveSettings, generateTitle, checkAIStatus, type Settings
 import { getTranslations, type Translations, type Locale } from "@/lib/i18n";
 import {
   type Note,
-  type Cluster,
   loadNotes,
   addNote,
   deleteNote,
   updateNoteTitle,
-  loadClusters,
   saveClusters,
   simpleEmbedding,
-  clusterNotes,
+  groupsForNotes,
   cosineSimilarity,
 } from "@/lib/notes";
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
-import { submitTextNote } from "@/lib/text-note-submit";
+import { submitTextDraft } from "@/lib/draft";
 import SettingsModal from "@/components/SettingsModal";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
@@ -53,7 +51,7 @@ function formatRelativeTime(dateStr: string, t: Translations): string {
 
 export default function Home() {
   const [notes, setNotes] = useState<Note[]>([]);
-  const [clusters, setClusters] = useState<Cluster[]>([]);
+  const clusters = useMemo(() => groupsForNotes(notes), [notes]);
   const [inputValue, setInputValue] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -70,6 +68,7 @@ export default function Home() {
     () => searchCurrentNotes(searchQuery, notes),
     [searchQuery, notes],
   );
+  const draftRevision = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -80,18 +79,14 @@ export default function Home() {
     const s = loadSettings();
     setSettings(s);
     setNotes(loadNotes());
-    setClusters(loadClusters());
     checkAIStatus(s).then((ok) => setAiStatus(ok ? "online" : "offline"));
   }, []);
 
-  // Update clusters when notes change
+  // Skip the initial empty render until settings and notes have loaded together.
+  const loaded = settings !== null;
   useEffect(() => {
-    if (notes.length >= 3) {
-      const newClusters = clusterNotes(notes, Math.min(5, Math.ceil(notes.length / 3)));
-      setClusters(newClusters);
-      saveClusters(newClusters);
-    }
-  }, [notes]);
+    if (loaded) saveClusters(clusters);
+  }, [loaded, clusters]);
 
   useEffect(() => {
     if (settings) {
@@ -147,8 +142,12 @@ export default function Home() {
     setIsProcessing(true);
     setSaveFailed(false);
     try {
-      const result = await submitTextNote(inputValue, (content) => createNote(content, "text"));
-      setInputValue(result.draft);
+      const result = await submitTextDraft(
+        inputValue,
+        () => draftRevision.current,
+        (draft) => createNote(draft, "text"),
+        () => setInputValue(""),
+      );
       setSaveFailed(!result.ok);
       if (!result.ok) console.error("Failed to save note:", result.error);
     } finally {
@@ -333,7 +332,10 @@ export default function Home() {
               <textarea
                 ref={textareaRef}
                 value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
+                onChange={(e) => {
+                  draftRevision.current++;
+                  setInputValue(e.target.value);
+                }}
                 onKeyDown={handleKeyDown}
                 placeholder={`${t.placeholder} (${t.saveShortcut})`}
                 className="w-full resize-none bg-transparent text-base outline-none placeholder:text-secondary/50"

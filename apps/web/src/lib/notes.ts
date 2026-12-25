@@ -79,6 +79,11 @@ export function saveClusters(clusters: Cluster[]): void {
     localStorage.setItem(CLUSTERS_KEY, JSON.stringify(clusters));
 }
 
+export function groupsForNotes(notes: Note[]): Cluster[] {
+    if (notes.length < 3) return [];
+    return clusterNotes(notes, Math.min(5, Math.ceil(notes.length / 3)));
+}
+
 // Simple embedding using character codes (fallback when AI not available)
 export function simpleEmbedding(text: string): number[] {
     const vector = new Array(64).fill(0);
@@ -120,15 +125,57 @@ export function clusterNotes(notes: Note[], k: number = 3): Cluster[] {
         ];
     }
 
-    // Ensure all notes have embeddings
-    const notesWithEmbeddings = notes.map((n) => ({
-        ...n,
-        embedding: n.embedding || simpleEmbedding(n.content),
-    }));
+    // A centroid can only be computed from vectors of the same dimension.
+    // Missing or malformed stored vectors use the existing local fallback.
+    const byDimension = new Map<number, (Note & { embedding: number[] })[]>();
+    for (const note of notes) {
+        const embedding = isValidEmbedding(note.embedding)
+            ? note.embedding
+            : simpleEmbedding(note.content);
+        const group = byDimension.get(embedding.length) ?? [];
+        group.push({ ...note, embedding });
+        byDimension.set(embedding.length, group);
+    }
 
-    // Adjust k based on note count
-    const actualK = Math.min(k, Math.ceil(notes.length / 2));
-    const embeddings = notesWithEmbeddings.map((n) => n.embedding!);
+    const groups = [...byDimension.values()].map((group) => ({ notes: group, k: 1 }));
+    // Respect the requested cluster budget where possible. If there are more
+    // dimensions than k, keep at least one group per dimension rather than
+    // averaging incompatible vectors. Allocate spare centers to larger groups.
+    const targetK = Math.min(k, Math.ceil(notes.length / 2));
+    for (let allocated = groups.length; allocated < targetK; allocated++) {
+        const next = groups
+            .filter((group) => group.k < Math.ceil(group.notes.length / 2))
+            .reduce<typeof groups[number] | undefined>((best, group) =>
+                !best || group.notes.length / group.k > best.notes.length / best.k ? group : best,
+                undefined,
+            );
+        if (!next) break;
+        next.k++;
+    }
+
+    const clusters: Cluster[] = [];
+    for (const group of groups) {
+        clusters.push(...clusterCompatibleNotes(group.notes, group.k, clusters.length));
+    }
+    return clusters;
+}
+
+function isValidEmbedding(embedding: number[] | undefined): embedding is number[] {
+    if (!Array.isArray(embedding) || embedding.length === 0) return false;
+    // for...of also rejects missing entries in a sparse array.
+    for (const value of embedding) {
+        if (!Number.isFinite(value)) return false;
+    }
+    return true;
+}
+
+function clusterCompatibleNotes(
+    notes: (Note & { embedding: number[] })[],
+    actualK: number,
+    offset: number,
+): Cluster[] {
+    const embeddings = notes.map((note) => note.embedding);
+    const dimension = embeddings[0].length;
     const assignments = new Array(embeddings.length).fill(0);
 
     // Initialize centroids randomly
@@ -162,7 +209,7 @@ export function clusterNotes(notes: Note[], k: number = 3): Cluster[] {
         for (let c = 0; c < actualK; c++) {
             const clusterEmbeddings = embeddings.filter((_, i) => assignments[i] === c);
             if (clusterEmbeddings.length > 0) {
-                centroids[c] = new Array(64).fill(0);
+                centroids[c] = new Array(dimension).fill(0);
                 clusterEmbeddings.forEach((e) => {
                     e.forEach((v, j) => (centroids[c][j] += v));
                 });
@@ -174,15 +221,15 @@ export function clusterNotes(notes: Note[], k: number = 3): Cluster[] {
     // Create clusters
     const clusters: Cluster[] = [];
     for (let c = 0; c < actualK; c++) {
-        const noteIds = notesWithEmbeddings
+        const noteIds = notes
             .filter((_, i) => assignments[i] === c)
             .map((n) => n.id);
         if (noteIds.length > 0) {
             // Generate cluster name from first note
             const firstNote = notes.find((n) => n.id === noteIds[0]);
             clusters.push({
-                id: `cluster-${c}`,
-                name: firstNote?.title || `分组 ${c + 1}`,
+                id: `cluster-${offset + clusters.length}`,
+                name: firstNote?.title || `分组 ${offset + clusters.length + 1}`,
                 noteIds,
             });
         }
