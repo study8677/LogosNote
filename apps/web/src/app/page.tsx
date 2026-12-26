@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { loadSettings, saveSettings, generateTitle, checkAIStatus, type Settings } from "@/lib/settings";
+import { createAIStatusCoordinator } from "@/lib/ai-status";
 import { getTranslations, type Translations, type Locale } from "@/lib/i18n";
 import {
   type Note,
@@ -86,14 +87,17 @@ export default function Home() {
     if (loaded) saveClusters(clusters);
   }, [loaded, clusters]);
 
+  const aiStatusCoordinatorRef = useRef<ReturnType<typeof createAIStatusCoordinator<Settings>> | null>(null);
+
   useEffect(() => {
     if (!settings) return;
-    let cancelled = false;
-    checkAIStatus(settings).then((ok) => {
-      if (!cancelled) setAiStatus(ok ? "online" : "offline");
-    });
+    if (!aiStatusCoordinatorRef.current) {
+      aiStatusCoordinatorRef.current = createAIStatusCoordinator(checkAIStatus, setAiStatus);
+    }
+    const coordinator = aiStatusCoordinatorRef.current;
+    void coordinator.refresh(settings);
     return () => {
-      cancelled = true;
+      coordinator.invalidate();
     };
   }, [settings]);
 
