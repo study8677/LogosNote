@@ -69,9 +69,9 @@
 
 ```bash
 git clone https://github.com/study8677/LogosNote.git
-cd LogosNote/apps/web
-npm install
-npm run dev
+cd LogosNote
+npm ci
+npm run dev --workspace=web
 ```
 
 访问 [http://localhost:3000](http://localhost:3000) 🎉
