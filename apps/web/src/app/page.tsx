@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { loadSettings, saveSettings, generateTitle, checkAIStatus, type Settings } from "@/lib/settings";
+import { createAIStatusCoordinator } from "@/lib/ai-status";
 import { getTranslations, type Translations, type Locale } from "@/lib/i18n";
 import {
   type Note,
@@ -78,7 +79,6 @@ export default function Home() {
     const s = loadSettings();
     setSettings(s);
     setNotes(loadNotes());
-    checkAIStatus(s).then((ok) => setAiStatus(ok ? "online" : "offline"));
   }, []);
 
   // Skip the initial empty render until settings and notes have loaded together.
@@ -87,10 +87,18 @@ export default function Home() {
     if (loaded) saveClusters(clusters);
   }, [loaded, clusters]);
 
+  const aiStatusCoordinatorRef = useRef<ReturnType<typeof createAIStatusCoordinator<Settings>> | null>(null);
+
   useEffect(() => {
-    if (settings) {
-      checkAIStatus(settings).then((ok) => setAiStatus(ok ? "online" : "offline"));
+    if (!settings) return;
+    if (!aiStatusCoordinatorRef.current) {
+      aiStatusCoordinatorRef.current = createAIStatusCoordinator(checkAIStatus, setAiStatus);
     }
+    const coordinator = aiStatusCoordinatorRef.current;
+    void coordinator.refresh(settings);
+    return () => {
+      coordinator.invalidate();
+    };
   }, [settings]);
 
   useEffect(() => {
