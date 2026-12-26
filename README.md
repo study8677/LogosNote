@@ -62,16 +62,16 @@
 ## 📦 快速开始
 
 ### 前置条件
-- Node.js 18+
+- Node.js 20.9+
 - [Ollama](https://ollama.ai/) (推荐，用于本地 AI)
 
 ### 安装运行
 
 ```bash
-git clone https://github.com/yourname/logosnote.git
-cd logosnote/apps/web
-npm install
-npm run dev
+git clone https://github.com/study8677/LogosNote.git
+cd LogosNote
+npm ci
+npm run dev --workspace=web
 ```
 
 访问 [http://localhost:3000](http://localhost:3000) 🎉

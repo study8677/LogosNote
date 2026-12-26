@@ -62,16 +62,16 @@
 ## 📦 Quick Start
 
 ### Prerequisites
-- Node.js 18+
+- Node.js 20.9+
 - [Ollama](https://ollama.ai/) (recommended for local AI)
 
 ### Install & Run
 
 ```bash
-git clone https://github.com/yourname/logosnote.git
-cd logosnote/apps/web
-npm install
-npm run dev
+git clone https://github.com/study8677/LogosNote.git
+cd LogosNote
+npm ci
+npm run dev --workspace=web
 ```
 
 Visit [http://localhost:3000](http://localhost:3000) 🎉
