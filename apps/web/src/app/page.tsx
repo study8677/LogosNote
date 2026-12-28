@@ -60,7 +60,7 @@ export default function Home() {
   const [viewMode, setViewMode] = useState<ViewMode>("timeline");
   const [isRecording, setIsRecording] = useState(false);
   const [askQuestion, setAskQuestion] = useState("");
-  const [askAnswer, setAskAnswer] = useState("");
+  const [askResult, setAskResult] = useState<{ question: string; answer: string } | null>(null);
   const [isAsking, setIsAsking] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchResults = useMemo(
@@ -240,7 +240,7 @@ export default function Home() {
     if (!askQuestion.trim() || !settings || isAsking) return;
 
     setIsAsking(true);
-    setAskAnswer("");
+    setAskResult(null);
 
     // Find relevant notes using embedding similarity
     const questionEmbedding = simpleEmbedding(askQuestion);
@@ -255,7 +255,7 @@ export default function Home() {
       .map((item) => item.note);
 
     const answer = await askMyBrain(askQuestion, relevantNotes, settings);
-    setAskAnswer(answer);
+    setAskResult({ question: askQuestion, answer });
     setIsAsking(false);
   }, [askQuestion, settings, notes, isAsking]);
 
@@ -405,10 +405,13 @@ export default function Home() {
                 </button>
               </div>
             </div>
-            {askAnswer && (
+            {askResult?.answer && (
               <div className="rounded-xl border border-accent/50 bg-accent/5 p-4">
+                <p className="mb-2 whitespace-pre-wrap text-sm font-medium">
+                  {settings.locale === "zh" ? "问题：" : "Question: "}{askResult.question}
+                </p>
                 <p className="whitespace-pre-wrap text-[15px] leading-relaxed">
-                  {askAnswer}
+                  {askResult.answer}
                 </p>
               </div>
             )}
