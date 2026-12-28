@@ -17,6 +17,7 @@ import {
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
 import { saveTextDraft } from "@/lib/draft";
+import { createAIStatusCoordinator, type AIStatus } from "@/lib/ai-status";
 import SettingsModal from "@/components/SettingsModal";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
@@ -54,7 +55,7 @@ export default function Home() {
   const clusters = useMemo(() => groupsForNotes(notes), [notes]);
   const [inputValue, setInputValue] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
-  const [aiStatus, setAiStatus] = useState<"checking" | "online" | "offline">("checking");
+  const [aiStatus, setAiStatus] = useState<AIStatus>("checking");
   const [settings, setSettings] = useState<Settings | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("timeline");
@@ -68,6 +69,7 @@ export default function Home() {
     [searchQuery, notes],
   );
   const draftRevision = useRef(0);
+  const aiStatusCoordinatorRef = useRef<ReturnType<typeof createAIStatusCoordinator<Settings>> | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -78,7 +80,6 @@ export default function Home() {
     const s = loadSettings();
     setSettings(s);
     setNotes(loadNotes());
-    checkAIStatus(s).then((ok) => setAiStatus(ok ? "online" : "offline"));
   }, []);
 
   // Skip the initial empty render until settings and notes have loaded together.
@@ -88,9 +89,15 @@ export default function Home() {
   }, [loaded, clusters]);
 
   useEffect(() => {
-    if (settings) {
-      checkAIStatus(settings).then((ok) => setAiStatus(ok ? "online" : "offline"));
+    if (!settings) return;
+    if (!aiStatusCoordinatorRef.current) {
+      aiStatusCoordinatorRef.current = createAIStatusCoordinator(checkAIStatus, setAiStatus);
     }
+    const coordinator = aiStatusCoordinatorRef.current;
+    void coordinator.refresh(settings);
+    return () => {
+      coordinator.invalidate();
+    };
   }, [settings]);
 
   useEffect(() => {
