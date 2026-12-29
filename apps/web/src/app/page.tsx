@@ -16,7 +16,7 @@ import {
 } from "@/lib/notes";
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
-import { saveTextDraft } from "@/lib/draft";
+import { handleDraftShortcut, saveTextDraft } from "@/lib/draft";
 import SettingsModal from "@/components/SettingsModal";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
@@ -150,12 +150,9 @@ export default function Home() {
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        handleSubmit();
-      }
+      handleDraftShortcut(e, inputValue, handleSubmit);
     },
-    [handleSubmit]
+    [inputValue, handleSubmit]
   );
 
   const handleDelete = useCallback(
