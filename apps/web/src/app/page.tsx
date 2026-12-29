@@ -17,6 +17,7 @@ import {
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
 import { saveTextDraft } from "@/lib/draft";
+import { processImageUpload } from "@/lib/image-upload";
 import SettingsModal from "@/components/SettingsModal";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
@@ -54,6 +55,7 @@ export default function Home() {
   const clusters = useMemo(() => groupsForNotes(notes), [notes]);
   const [inputValue, setInputValue] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [aiStatus, setAiStatus] = useState<"checking" | "online" | "offline">("checking");
   const [settings, setSettings] = useState<Settings | null>(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -218,19 +220,30 @@ export default function Home() {
   const handleImageUpload = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
+      e.target.value = "";
       if (!file || !settings) return;
 
-      setIsProcessing(true);
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const base64 = (reader.result as string).split(",")[1];
-        const imageUrl = reader.result as string;
-        const description = await describeImage(base64, settings);
-        await createNote(description, "image", imageUrl);
-        setIsProcessing(false);
-      };
-      reader.readAsDataURL(file);
-      e.target.value = "";
+      await processImageUpload({
+        file,
+        settings,
+        describeImage,
+        createNote,
+        onStart: () => {
+          setImageError(null);
+          setIsProcessing(true);
+        },
+        onFinish: () => {
+          setIsProcessing(false);
+        },
+        onError: (kind) => {
+          const isZh = settings.locale === "zh";
+          if (kind === "read_aborted") {
+            setImageError(isZh ? "已取消读取图片，请重试" : "Image reading was cancelled. You can try again.");
+          } else {
+            setImageError(isZh ? "读取或保存图片失败，请重试" : "Failed to read or save the image. Please try again.");
+          }
+        },
+      });
     },
     [settings, createNote]
   );
@@ -374,6 +387,11 @@ export default function Home() {
                   {isProcessing ? t.saving : t.save}
                 </button>
               </div>
+              {imageError && (
+                <p role="alert" className="mt-2 text-xs text-red-500">
+                  {imageError}
+                </p>
+              )}
             </div>
           </div>
         )}
