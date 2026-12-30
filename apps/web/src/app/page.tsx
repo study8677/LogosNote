@@ -15,7 +15,7 @@ import {
   cosineSimilarity,
 } from "@/lib/notes";
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
-import { searchCurrentNotes } from "@/lib/search";
+import { formatSearchRelevanceScore, searchCurrentNotes } from "@/lib/search";
 import { saveTextDraft } from "@/lib/draft";
 import SettingsModal from "@/components/SettingsModal";
 
@@ -502,7 +502,7 @@ export default function Home() {
                         <h3 className="font-medium">{result.note.title}</h3>
                       )}
                       <span className="text-xs text-secondary">
-                        {Math.round(result.score * 100)}% {settings.locale === "zh" ? "相关" : "match"}
+                        {formatSearchRelevanceScore(result.score, settings.locale)}
                       </span>
                     </div>
                     <p className="text-sm text-foreground/80 line-clamp-2">

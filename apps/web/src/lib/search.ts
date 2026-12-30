@@ -95,6 +95,15 @@ export interface SearchResult {
     highlights: string[];
 }
 
+export function formatSearchRelevanceScore(
+    score: number,
+    locale: "zh" | "en"
+): string {
+    const safeScore = Number.isFinite(score) && score > 0 ? score : 0;
+    const formatted = safeScore.toFixed(2);
+    return locale === "zh" ? `相关度 ${formatted}` : `Relevance ${formatted}`;
+}
+
 export function semanticSearch(
     query: string,
     notes: Note[],
