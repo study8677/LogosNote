@@ -134,16 +134,45 @@ export function semanticSearch(
         .slice(0, limit);
 }
 
+// Lowercasing can expand a code point (e.g. İ becomes i plus a combining dot).
+function originalOffset(text: string, lowerOffset: number): number {
+    let offset = 0;
+    for (const char of text) {
+        const width = char.toLowerCase().length;
+        if (lowerOffset < width) break;
+        lowerOffset -= width;
+        offset += char.length;
+    }
+    return offset;
+}
+
+function splitsSurrogatePair(text: string, index: number): boolean {
+    return (text.codePointAt(index - 1) ?? 0) > 0xffff;
+}
+
 function extractHighlights(content: string, queryWords: string[]): string[] {
     const sentences = content.split(/[。！？\n]/);
     const highlights: string[] = [];
+    const maxLength = 100;
 
     for (const sentence of sentences) {
-        const lower = sentence.toLowerCase();
-        if (queryWords.some((w) => lower.includes(w))) {
-            if (sentence.trim().length > 0) {
-                highlights.push(sentence.trim().slice(0, 100));
+        const text = sentence.trim();
+        const lower = text.toLowerCase();
+        for (const word of queryWords) {
+            const index = lower.indexOf(word);
+            if (index === -1) continue;
+
+            const match = lower.length === text.length ? index : originalOffset(text, index);
+            let start = 0;
+            if (text.length > maxLength && match + word.length > maxLength) {
+                const context = Math.max(0, Math.floor((maxLength - word.length) / 2));
+                start = Math.min(match - context, text.length - maxLength);
             }
+            let end = start + maxLength;
+            if (splitsSurrogatePair(text, start)) start++;
+            if (splitsSurrogatePair(text, end)) end--;
+            highlights.push(text.slice(start, end));
+            break;
         }
         if (highlights.length >= 2) break;
     }
