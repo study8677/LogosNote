@@ -203,6 +203,10 @@ export async function generateAllEmbeddings(
     return updatedNotes;
 }
 
+export function hasSearchQuery(query: string): boolean {
+    return query.trim().length > 0;
+}
+
 export function searchCurrentNotes(query: string, notes: Note[]): SearchResult[] {
-    return query.trim() ? semanticSearch(query, notes) : [];
+    return hasSearchQuery(query) ? semanticSearch(query, notes) : [];
 }
