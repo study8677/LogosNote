@@ -17,6 +17,7 @@ import {
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
 import { saveTextDraft } from "@/lib/draft";
+import { handleRecording } from "@/lib/recording";
 import SettingsModal from "@/components/SettingsModal";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
@@ -71,7 +72,6 @@ export default function Home() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
 
   // Load on mount
   useEffect(() => {
@@ -171,22 +171,18 @@ export default function Home() {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
       mediaRecorderRef.current = mediaRecorder;
-      audioChunksRef.current = [];
 
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) {
-          audioChunksRef.current.push(e.data);
-        }
-      };
-
-      mediaRecorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-
-        // Create audio blob and convert to base64
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        const reader = new FileReader();
-        reader.onload = async () => {
-          const audioUrl = reader.result as string;
+      handleRecording(mediaRecorder, {
+        onStop() {
+          mediaRecorderRef.current = null;
+          setIsRecording(false);
+        },
+        onEmpty() {
+          alert(settings?.locale === "zh"
+            ? "未录到声音，请重新录制。"
+            : "No audio was recorded. Please try again.");
+        },
+        async onAudio(audioUrl) {
           const timestamp = new Date().toLocaleTimeString(
             settings?.locale === "zh" ? "zh-CN" : "en-US",
             { hour: "2-digit", minute: "2-digit" }
@@ -195,9 +191,8 @@ export default function Home() {
             ? `🎤 语音备忘录 (${timestamp})`
             : `🎤 Voice memo (${timestamp})`;
           await createNote(content, "voice", audioUrl);
-        };
-        reader.readAsDataURL(audioBlob);
-      };
+        },
+      });
 
       mediaRecorder.start();
       setIsRecording(true);
@@ -210,7 +205,6 @@ export default function Home() {
   const stopRecording = useCallback(() => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
       mediaRecorderRef.current.stop();
-      setIsRecording(false);
     }
   }, []);
 
