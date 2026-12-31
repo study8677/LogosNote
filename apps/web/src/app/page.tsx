@@ -17,6 +17,7 @@ import {
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
 import { saveTextDraft } from "@/lib/draft";
+import { formatRelativeTime, watchRelativeTime } from "@/lib/relative-time";
 import SettingsModal from "@/components/SettingsModal";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
@@ -36,19 +37,6 @@ function groupNotesByDate(notes: Note[], locale: Locale) {
   return groups;
 }
 
-function formatRelativeTime(dateStr: string, t: Translations): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-
-  if (diffMins < 1) return t.justNow;
-  if (diffMins < 60) return t.minutesAgo(diffMins);
-  if (diffHours < 24) return t.hoursAgo(diffHours);
-  return date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
-}
-
 export default function Home() {
   const [notes, setNotes] = useState<Note[]>([]);
   const clusters = useMemo(() => groupsForNotes(notes), [notes]);
@@ -56,8 +44,13 @@ export default function Home() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [aiStatus, setAiStatus] = useState<"checking" | "online" | "offline">("checking");
   const [settings, setSettings] = useState<Settings | null>(null);
+  const groupedNotes = useMemo(
+    () => groupNotesByDate(notes, settings?.locale ?? "zh"),
+    [notes, settings?.locale],
+  );
   const [showSettings, setShowSettings] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("timeline");
+  const [now, setNow] = useState(Date.now);
   const [isRecording, setIsRecording] = useState(false);
   const [askQuestion, setAskQuestion] = useState("");
   const [askAnswer, setAskAnswer] = useState("");
@@ -72,6 +65,11 @@ export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    if (!notes.length || (viewMode !== "timeline" && viewMode !== "clusters")) return;
+    return watchRelativeTime(notes, setNow);
+  }, [notes, viewMode]);
 
   // Load on mount
   useEffect(() => {
@@ -262,7 +260,6 @@ export default function Home() {
   if (!settings) return null;
 
   const t = getTranslations(settings.locale);
-  const groupedNotes = groupNotesByDate(notes, settings.locale);
 
   return (
     <div className="min-h-screen bg-background">
@@ -432,6 +429,7 @@ export default function Home() {
                       <NoteCard
                         key={note.id}
                         note={note}
+                        now={now}
                         t={t}
                         onDelete={handleDelete}
                       />
@@ -466,6 +464,7 @@ export default function Home() {
                         <NoteCard
                           key={note.id}
                           note={note}
+                          now={now}
                           t={t}
                           onDelete={handleDelete}
                         />
@@ -542,10 +541,12 @@ export default function Home() {
 
 function NoteCard({
   note,
+  now,
   t,
   onDelete,
 }: {
   note: Note;
+  now: number;
   t: Translations;
   onDelete: (id: string) => void;
 }) {
@@ -573,7 +574,7 @@ function NoteCard({
         <div className="flex items-center gap-2">
           {note.type === "voice" && <span>🎤</span>}
           {note.type === "image" && <span>🖼️</span>}
-          <time>{formatRelativeTime(note.createdAt, t)}</time>
+          <time>{formatRelativeTime(note.createdAt, t, now)}</time>
         </div>
         <button
           onClick={() => onDelete(note.id)}
