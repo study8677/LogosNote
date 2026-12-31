@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Settings, AIProvider } from "@/lib/settings";
+import { nextSettingsDraft } from "@/lib/settings-draft";
 import type { Translations, Locale } from "@/lib/i18n";
 
 interface SettingsModalProps {
@@ -21,6 +22,21 @@ export default function SettingsModal({
 }: SettingsModalProps) {
     const [localSettings, setLocalSettings] = useState<Settings>(settings);
     const [testStatus, setTestStatus] = useState<"idle" | "testing" | "success" | "failed">("idle");
+    const [wasOpen, setWasOpen] = useState(isOpen);
+
+    // The parent keeps this component mounted while it is closed, so
+    // reopening must start from the saved settings again. Otherwise a
+    // discarded change (e.g. a locale switch closed without saving)
+    // would still be shown. Adjusting state during render is the
+    // React-recommended way to reset state when a prop changes.
+    if (isOpen !== wasOpen) {
+        setWasOpen(isOpen);
+        const draft = nextSettingsDraft(wasOpen, isOpen, settings, localSettings);
+        if (draft !== localSettings) {
+            setLocalSettings(draft);
+            setTestStatus("idle");
+        }
+    }
 
     if (!isOpen) return null;
 
