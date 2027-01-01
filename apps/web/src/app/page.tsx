@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { loadSettings, saveSettings, generateTitle, checkAIStatus, type Settings } from "@/lib/settings";
-import { getTranslations, type Translations, type Locale } from "@/lib/i18n";
+import { getTranslations, type Locale } from "@/lib/i18n";
 import {
   type Note,
   loadNotes,
@@ -18,6 +18,7 @@ import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
 import { saveTextDraft } from "@/lib/draft";
 import SettingsModal from "@/components/SettingsModal";
+import NoteCard from "@/components/NoteCard";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
 
@@ -34,19 +35,6 @@ function groupNotesByDate(notes: Note[], locale: Locale) {
     groups[dateKey].push(note);
   });
   return groups;
-}
-
-function formatRelativeTime(dateStr: string, t: Translations): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-
-  if (diffMins < 1) return t.justNow;
-  if (diffMins < 60) return t.minutesAgo(diffMins);
-  if (diffHours < 24) return t.hoursAgo(diffHours);
-  return date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
 }
 
 export default function Home() {
@@ -263,6 +251,8 @@ export default function Home() {
 
   const t = getTranslations(settings.locale);
   const groupedNotes = groupNotesByDate(notes, settings.locale);
+  // A note keeps the same human-readable number in both card views.
+  const noteNumbers = new Map(notes.map((note, index) => [note.id, index + 1]));
 
   return (
     <div className="min-h-screen bg-background">
@@ -432,6 +422,7 @@ export default function Home() {
                       <NoteCard
                         key={note.id}
                         note={note}
+                        noteNumber={noteNumbers.get(note.id)!}
                         t={t}
                         onDelete={handleDelete}
                       />
@@ -466,6 +457,7 @@ export default function Home() {
                         <NoteCard
                           key={note.id}
                           note={note}
+                          noteNumber={noteNumbers.get(note.id)!}
                           t={t}
                           onDelete={handleDelete}
                         />
@@ -537,51 +529,5 @@ export default function Home() {
         t={t}
       />
     </div>
-  );
-}
-
-function NoteCard({
-  note,
-  t,
-  onDelete,
-}: {
-  note: Note;
-  t: Translations;
-  onDelete: (id: string) => void;
-}) {
-  return (
-    <article className="group rounded-lg border border-border bg-background p-4 transition-colors hover:border-secondary/30 hover:bg-hover">
-      {note.type === "image" && note.imageUrl && (
-        <img
-          src={note.imageUrl}
-          alt="Note image"
-          className="mb-3 max-h-48 rounded-lg object-cover"
-        />
-      )}
-      {note.type === "voice" && note.imageUrl && (
-        <audio
-          src={note.imageUrl}
-          controls
-          className="mb-3 w-full"
-        />
-      )}
-      {note.title && <h3 className="mb-2 font-medium leading-snug">{note.title}</h3>}
-      <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-foreground/90">
-        {note.content}
-      </p>
-      <div className="mt-3 flex items-center justify-between text-xs text-secondary/60">
-        <div className="flex items-center gap-2">
-          {note.type === "voice" && <span>🎤</span>}
-          {note.type === "image" && <span>🖼️</span>}
-          <time>{formatRelativeTime(note.createdAt, t)}</time>
-        </div>
-        <button
-          onClick={() => onDelete(note.id)}
-          className="opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-600"
-        >
-          {t.delete}
-        </button>
-      </div>
-    </article>
   );
 }

@@ -23,6 +23,8 @@ export interface Translations {
     noNotes: string;
     noNotesHint: string;
     delete: string;
+    deleteNote: (number: number, context: string) => string;
+    untitledNote: string;
     justNow: string;
     minutesAgo: (mins: number) => string;
     hoursAgo: (hours: number) => string;
@@ -65,6 +67,8 @@ export const translations: Record<Locale, Translations> = {
         noNotes: "还没有笔记",
         noNotesHint: "在上方输入框开始记录你的想法",
         delete: "删除",
+        deleteNote: (number, context) => `删除第 ${number} 条笔记：${context}`,
+        untitledNote: "无标题笔记",
         justNow: "刚刚",
         minutesAgo: (mins) => `${mins} 分钟前`,
         hoursAgo: (hours) => `${hours} 小时前`,
@@ -105,6 +109,8 @@ export const translations: Record<Locale, Translations> = {
         noNotes: "No notes yet",
         noNotesHint: "Start writing in the input above",
         delete: "Delete",
+        deleteNote: (number, context) => `Delete note ${number}: ${context}`,
+        untitledNote: "Untitled note",
         justNow: "Just now",
         minutesAgo: (mins) => `${mins} min${mins !== 1 ? "s" : ""} ago`,
         hoursAgo: (hours) => `${hours} hour${hours !== 1 ? "s" : ""} ago`,
