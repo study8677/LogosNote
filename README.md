@@ -76,6 +76,18 @@ npm run dev
 
 访问 [http://localhost:3000](http://localhost:3000) 🎉
 
+### 离线 Web 测试（贡献者）
+
+在仓库根目录安装依赖后，运行现有的 Node 测试（不启动应用、不调用 AI 服务，也不使用真实笔记）：
+
+```bash
+npm ci
+cd apps/web
+npm test
+```
+
+已在 Linux 上验证 Node.js 22.24.0 和 24.24.0；测试直接导入 TypeScript 文件，因此不要假设较旧 Node 版本也能运行。命令自动发现 `tests/*.test.mjs`，没有匹配文件时会报错退出。离线测试不等同于完整生产构建（`npm run build`）。
+
 ### 启用 AI (可选)
 
 ```bash
