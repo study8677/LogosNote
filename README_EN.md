@@ -76,6 +76,18 @@ npm run dev
 
 Visit [http://localhost:3000](http://localhost:3000) 🎉
 
+### Offline Web Tests (Contributors)
+
+Install dependencies from the repository root, then run the existing Node tests. They do not start the app, call AI services, or use real notes:
+
+```bash
+npm ci
+cd apps/web
+npm test
+```
+
+Verified on Linux with Node.js 22.24.0 and 24.24.0. The tests import TypeScript directly, so do not assume older Node versions work. The command discovers `tests/*.test.mjs` automatically and fails if no files match. Offline tests are separate from a full production build (`npm run build`).
+
 ### Enable AI (Optional)
 
 ```bash

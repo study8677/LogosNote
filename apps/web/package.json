@@ -8,6 +8,7 @@
     "start": "npx serve out",
     "start:lan": "npx serve out -l 3000 --cors",
     "lint": "eslint",
+    "test": "node -e \"if (!require('node:fs').globSync('tests/*.test.mjs').length) { console.error('No offline tests found in tests/'); process.exit(1); }\" && node --test \"tests/*.test.mjs\"",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"
