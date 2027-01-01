@@ -16,6 +16,7 @@ import {
 } from "@/lib/notes";
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
+import { formatSearchResultDateTime } from "@/lib/search-date.mjs";
 import { saveTextDraft } from "@/lib/draft";
 import SettingsModal from "@/components/SettingsModal";
 
@@ -47,6 +48,31 @@ function formatRelativeTime(dateStr: string, t: Translations): string {
   if (diffMins < 60) return t.minutesAgo(diffMins);
   if (diffHours < 24) return t.hoursAgo(diffHours);
   return date.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+}
+
+export function formatSearchResultDateTime(
+  dateStr: string | null | undefined,
+  locale: string,
+  timeZone?: string,
+): string | null {
+  if (!dateStr) return null;
+
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return null;
+
+  const resolvedLocale = locale === "zh" ? "zh-CN" : locale || "en-US";
+  try {
+    return new Intl.DateTimeFormat(resolvedLocale, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      ...(timeZone ? { timeZone } : {}),
+    }).format(parsed);
+  } catch {
+    return null;
+  }
 }
 
 export default function Home() {
@@ -492,29 +518,41 @@ export default function Home() {
             </div>
             {searchResults.length > 0 ? (
               <div className="space-y-3">
-                {searchResults.map((result) => (
-                  <article
-                    key={result.note.id}
-                    className="rounded-lg border border-border bg-background p-4 hover:bg-hover"
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      {result.note.title && (
-                        <h3 className="font-medium">{result.note.title}</h3>
-                      )}
-                      <span className="text-xs text-secondary">
-                        {Math.round(result.score * 100)}% {settings.locale === "zh" ? "相关" : "match"}
-                      </span>
-                    </div>
-                    <p className="text-sm text-foreground/80 line-clamp-2">
-                      {result.note.content}
-                    </p>
-                    {result.highlights.length > 0 && (
-                      <p className="mt-2 text-xs text-accent">
-                        ...{result.highlights[0]}...
+                {searchResults.map((result) => {
+                  const formattedCreatedAt = formatSearchResultDateTime(
+                    result.note.createdAt,
+                    settings.locale,
+                  );
+
+                  return (
+                    <article
+                      key={result.note.id}
+                      className="rounded-lg border border-border bg-background p-4 hover:bg-hover"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        {result.note.title && (
+                          <h3 className="font-medium">{result.note.title}</h3>
+                        )}
+                        <span className="text-xs text-secondary">
+                          {Math.round(result.score * 100)}% {settings.locale === "zh" ? "相关" : "match"}
+                        </span>
+                      </div>
+                      <p className="text-sm text-foreground/80 line-clamp-2">
+                        {result.note.content}
                       </p>
-                    )}
-                  </article>
-                ))}
+                      {result.highlights.length > 0 && (
+                        <p className="mt-2 text-xs text-accent">
+                          ...{result.highlights[0]}...
+                        </p>
+                      )}
+                      {formattedCreatedAt && (
+                        <div className="mt-2 text-xs text-secondary">
+                          <time dateTime={result.note.createdAt}>{formattedCreatedAt}</time>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
               </div>
             ) : searchQuery ? (
               <p className="text-center text-secondary py-8">
