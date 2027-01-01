@@ -18,6 +18,7 @@ import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
 import { saveTextDraft } from "@/lib/draft";
 import SettingsModal from "@/components/SettingsModal";
+import SearchResults from "@/components/SearchResults";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
 
@@ -491,31 +492,7 @@ export default function Home() {
               />
             </div>
             {searchResults.length > 0 ? (
-              <div className="space-y-3">
-                {searchResults.map((result) => (
-                  <article
-                    key={result.note.id}
-                    className="rounded-lg border border-border bg-background p-4 hover:bg-hover"
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      {result.note.title && (
-                        <h3 className="font-medium">{result.note.title}</h3>
-                      )}
-                      <span className="text-xs text-secondary">
-                        {Math.round(result.score * 100)}% {settings.locale === "zh" ? "相关" : "match"}
-                      </span>
-                    </div>
-                    <p className="text-sm text-foreground/80 line-clamp-2">
-                      {result.note.content}
-                    </p>
-                    {result.highlights.length > 0 && (
-                      <p className="mt-2 text-xs text-accent">
-                        ...{result.highlights[0]}...
-                      </p>
-                    )}
-                  </article>
-                ))}
-              </div>
+              <SearchResults results={searchResults} locale={settings.locale} />
             ) : searchQuery ? (
               <p className="text-center text-secondary py-8">
                 {settings.locale === "zh" ? "没有找到相关笔记" : "No matching notes"}
