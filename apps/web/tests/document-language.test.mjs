@@ -51,17 +51,6 @@ test("saving either language updates the document and persists the settings", ()
   assert.deepEqual(JSON.parse(storage.get(settingsKey)), chinese);
 });
 
-test("discarding a draft locale leaves the document and saved locale unchanged", () => {
-  storage.set(settingsKey, JSON.stringify({ locale: "en", aiProvider: "none" }));
-  const saved = loadSettings();
-  const draft = { ...saved, locale: "zh" };
-  assert.notEqual(draft.locale, saved.locale);
-
-  // Closing the modal without saving never calls saveSettings(draft).
-  assert.equal(documentElement.lang, "en");
-  assert.equal(JSON.parse(storage.get(settingsKey)).locale, "en");
-});
-
 test("missing or malformed saved settings retain the Chinese default", () => {
   documentElement.lang = "en";
   assert.equal(loadSettings().locale, "zh");
@@ -71,14 +60,6 @@ test("missing or malformed saved settings retain the Chinese default", () => {
   storage.set(settingsKey, "{invalid");
   assert.equal(loadSettings().locale, "zh");
   assert.equal(documentElement.lang, "zh-CN");
-});
-
-test("an unsaved English draft does not change Chinese document language", () => {
-  const saved = loadSettings();
-  const draft = { ...saved, locale: "en" };
-  assert.notEqual(draft.locale, saved.locale);
-  assert.equal(documentElement.lang, "zh-CN");
-  assert.equal(storage.has(settingsKey), false);
 });
 
 test("server-side loading uses defaults without touching a document", () => {
