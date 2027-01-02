@@ -72,7 +72,8 @@ export async function generateTitle(
 
 function fallbackTitle(content: string): string {
     const firstLine = content.split("\n")[0].trim();
-    return firstLine.length <= 30 ? firstLine : firstLine.slice(0, 27) + "...";
+    const characters = Array.from(firstLine);
+    return characters.length <= 30 ? firstLine : characters.slice(0, 27).join("") + "...";
 }
 
 async function generateTitleWithOllama(
