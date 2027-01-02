@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Settings, AIProvider } from "@/lib/settings";
 import type { Translations, Locale } from "@/lib/i18n";
+import { createConnectionTester, type ConnectionTester, type ConnectionTestStatus } from "@/lib/connectionTest";
 
 interface SettingsModalProps {
     isOpen: boolean;
@@ -20,7 +21,12 @@ export default function SettingsModal({
     t,
 }: SettingsModalProps) {
     const [localSettings, setLocalSettings] = useState<Settings>(settings);
-    const [testStatus, setTestStatus] = useState<"idle" | "testing" | "success" | "failed">("idle");
+    const [testStatus, setTestStatus] = useState<ConnectionTestStatus>("idle");
+    const testerRef = useRef<ConnectionTester | null>(null);
+    if (testerRef.current === null) {
+        testerRef.current = createConnectionTester(setTestStatus);
+    }
+    useEffect(() => () => testerRef.current?.dispose(), []);
 
     if (!isOpen) return null;
 
@@ -29,21 +35,17 @@ export default function SettingsModal({
         onClose();
     };
 
-    const handleTest = async () => {
-        setTestStatus("testing");
-        try {
+    const handleTest = () => {
+        testerRef.current?.run(async () => {
             if (localSettings.aiProvider === "ollama") {
                 const res = await fetch(`${localSettings.ollama.url}/api/tags`);
-                setTestStatus(res.ok ? "success" : "failed");
-            } else if (localSettings.aiProvider === "openai") {
-                setTestStatus(localSettings.openai.apiKey ? "success" : "failed");
-            } else {
-                setTestStatus("idle");
+                return res.ok ? "success" : "failed";
             }
-        } catch {
-            setTestStatus("failed");
-        }
-        setTimeout(() => setTestStatus("idle"), 2000);
+            if (localSettings.aiProvider === "openai") {
+                return localSettings.openai.apiKey ? "success" : "failed";
+            }
+            return "idle";
+        });
     };
 
     return (
