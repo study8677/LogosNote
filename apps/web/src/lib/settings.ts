@@ -30,20 +30,31 @@ export const defaultSettings: Settings = {
     },
 };
 
+function syncDocumentLanguage(locale: Settings["locale"]): void {
+    if (typeof document !== "undefined") {
+        document.documentElement.lang = locale === "en" ? "en" : "zh-CN";
+    }
+}
+
 export function loadSettings(): Settings {
     if (typeof window === "undefined") return defaultSettings;
     const stored = localStorage.getItem(SETTINGS_KEY);
-    if (!stored) return defaultSettings;
-    try {
-        return { ...defaultSettings, ...JSON.parse(stored) };
-    } catch {
-        return defaultSettings;
+    let settings = defaultSettings;
+    if (stored) {
+        try {
+            settings = { ...defaultSettings, ...JSON.parse(stored) };
+        } catch {
+            // Keep the default settings when stored JSON is invalid.
+        }
     }
+    syncDocumentLanguage(settings.locale);
+    return settings;
 }
 
 export function saveSettings(settings: Settings): void {
     if (typeof window === "undefined") return;
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    syncDocumentLanguage(settings.locale);
 }
 
 // AI Title Generation
