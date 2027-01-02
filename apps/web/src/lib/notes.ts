@@ -33,6 +33,17 @@ export function loadNotes(): Note[] {
     }
 }
 
+// Storage events fire in other tabs. Ignore unrelated keys and session storage.
+export function subscribeToNotes(onChange: (notes: Note[]) => void): () => void {
+    if (typeof window === "undefined") return () => {};
+    const handleStorage = (event: StorageEvent) => {
+        if (event.storageArea !== window.localStorage) return;
+        if (event.key === NOTES_KEY || event.key === null) onChange(loadNotes());
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+}
+
 export function saveNotes(notes: Note[]): void {
     if (typeof window === "undefined") return;
     localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
