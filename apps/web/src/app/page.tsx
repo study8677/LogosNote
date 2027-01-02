@@ -17,6 +17,7 @@ import {
 import { generateEmbedding, askMyBrain, describeImage } from "@/lib/ai";
 import { searchCurrentNotes } from "@/lib/search";
 import { saveTextDraft } from "@/lib/draft";
+import { autosizeTextarea } from "@/lib/textarea";
 import SettingsModal from "@/components/SettingsModal";
 
 type ViewMode = "timeline" | "clusters" | "ask" | "search";
@@ -93,12 +94,11 @@ export default function Home() {
     }
   }, [settings]);
 
+  // Re-run on viewMode too: the capture textarea is unmounted in the ask view and
+  // recreated with rows=1, so an unchanged multiline draft still needs sizing.
   useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
-    }
-  }, [inputValue]);
+    autosizeTextarea(textareaRef.current);
+  }, [inputValue, viewMode]);
 
   const handleSettingsSave = useCallback((newSettings: Settings) => {
     setSettings(newSettings);
@@ -323,7 +323,10 @@ export default function Home() {
           <div className="mb-8">
             <div className="group rounded-xl border border-border bg-background p-4 shadow-sm transition-shadow focus-within:border-accent focus-within:shadow-md">
               <textarea
-                ref={textareaRef}
+                ref={(el) => {
+                  textareaRef.current = el;
+                  autosizeTextarea(el);
+                }}
                 value={inputValue}
                 onChange={(e) => {
                   draftRevision.current++;
