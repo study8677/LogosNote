@@ -112,6 +112,10 @@ ${question}
     return "无法生成回答。";
 }
 
+function imageDescriptionOrFallback(value: unknown): string {
+    return typeof value === "string" && value.trim() ? value : "[图片]";
+}
+
 // Describe image using AI
 export async function describeImage(
     imageBase64: string,
@@ -136,7 +140,7 @@ export async function describeImage(
             });
             if (!response.ok) return "[图片]";
             const data = await response.json();
-            return data.response || "[图片]";
+            return imageDescriptionOrFallback(data.response);
         } else if (settings.aiProvider === "openai") {
             if (!settings.openai.apiKey) return "[图片]";
             const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -161,7 +165,7 @@ export async function describeImage(
             });
             if (!response.ok) return "[图片]";
             const data = await response.json();
-            return data.choices?.[0]?.message?.content || "[图片]";
+            return imageDescriptionOrFallback(data.choices?.[0]?.message?.content);
         }
     } catch (error) {
         console.warn("Image description failed:", error);
