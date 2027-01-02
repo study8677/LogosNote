@@ -381,6 +381,14 @@ export default function Home() {
         {/* Ask My Brain View */}
         {viewMode === "ask" && (
           <div className="space-y-6">
+            <div
+              role="status"
+              aria-atomic="true"
+              lang={settings.locale === "zh" ? "zh-CN" : "en"}
+              className="sr-only"
+            >
+              {isAsking ? t.askProcessing : askAnswer ? t.askAnswerReady : ""}
+            </div>
             <div className="rounded-xl border border-border bg-background p-4">
               <textarea
                 value={askQuestion}
