@@ -19,6 +19,10 @@ export interface Translations {
     save: string;
     saving: string;
 
+    // Ask
+    askProcessing: string;
+    askAnswerReady: string;
+
     // Timeline
     noNotes: string;
     noNotesHint: string;
@@ -61,6 +65,10 @@ export const translations: Record<Locale, Translations> = {
         save: "保存",
         saving: "保存中...",
 
+        // Ask
+        askProcessing: "正在处理你的问题。",
+        askAnswerReady: "回答已准备好。",
+
         // Timeline
         noNotes: "还没有笔记",
         noNotesHint: "在上方输入框开始记录你的想法",
@@ -100,6 +108,10 @@ export const translations: Record<Locale, Translations> = {
         aiAutoTitle: "✨ AI auto-generates title",
         save: "Save",
         saving: "Saving...",
+
+        // Ask
+        askProcessing: "Processing your question.",
+        askAnswerReady: "Your answer is ready.",
 
         // Timeline
         noNotes: "No notes yet",
