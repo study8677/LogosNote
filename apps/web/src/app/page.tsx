@@ -6,6 +6,7 @@ import { getTranslations, type Translations, type Locale } from "@/lib/i18n";
 import {
   type Note,
   loadNotes,
+  subscribeToNotes,
   addNote,
   deleteNote,
   updateNoteTitle,
@@ -79,6 +80,7 @@ export default function Home() {
     setSettings(s);
     setNotes(loadNotes());
     checkAIStatus(s).then((ok) => setAiStatus(ok ? "online" : "offline"));
+    return subscribeToNotes(setNotes);
   }, []);
 
   // Skip the initial empty render until settings and notes have loaded together.
