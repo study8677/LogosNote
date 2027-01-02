@@ -8,6 +8,7 @@
     "start": "npx serve out",
     "start:lan": "npx serve out -l 3000 --cors",
     "lint": "eslint",
+    "test:document-language": "node --test tests/document-language.browser.mjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"
@@ -26,8 +27,10 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "0.27.2",
     "eslint": "^9",
     "eslint-config-next": "16.1.4",
+    "playwright": "1.66.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

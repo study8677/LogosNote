@@ -20,6 +20,26 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Document language regression test
+
+From the repository root, with Node.js 24:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run test:document-language --workspace=web
+```
+
+On Linux, install the browser system dependencies if needed using
+`npx playwright install --with-deps chromium`. The test mounts the real Home
+and SettingsModal components in Chromium, exercises both language directions,
+cancel/close, save and reload, and checks the root HTML language and stored
+settings. It uses an isolated browser context, blocks provider requests, and
+requires no Next server or model credentials.
+
+After the browser is installed, the test also runs offline. Set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing compatible Chromium.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
